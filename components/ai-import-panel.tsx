@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Upload, Sparkles, ArrowRight, FileText, Loader2, FileDown } from "lucide-react"
 import type { PropertyData } from "@/lib/types"
+import { extractTextFromFile } from "@/lib/extractor"
 
 interface AIImportPanelProps {
   onApplyData: (data: Partial<PropertyData>) => void
@@ -97,15 +98,26 @@ export function AIImportPanel({ onApplyData }: AIImportPanelProps) {
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [parsedData, setParsedData] = useState<Partial<PropertyData> | null>(null)
 
-  const handleFileUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (file) {
-      setUploadedFile(file)
-      setExtractedText(MOCK_EXTRACTED_TEXT)
-      setAiResult("")
-      setParsedData(null)
-    }
-  }, [])
+const handleFileUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+
+  setUploadedFile(file);
+  setIsAnalyzing(true);
+  setExtractedText("Extracting...");
+
+  try {
+    const text = await extractTextFromFile(file);
+    setExtractedText(text);
+  } catch (err) {
+    console.error(err);
+    setExtractedText("Error extracting text.");
+  } finally {
+    setIsAnalyzing(false);
+    setAiResult("");
+    setParsedData(null);
+  }
+}, []);
 
   const handleLoadSampleData = () => {
     setUploadedFile(null)
